@@ -32,7 +32,7 @@ class GridWorld:
         3 = DW
     """
 
-    metadata = {"render_modes": ["human", "rgb_array"], "render_fps": 10}
+    metadata = {"render_modes": ["human", "rgb_array"], "render_fps": 50}
 
     def __init__(self, task : Task = Task.PLANNING, render_mode : RenderMode = RenderMode.HUMAN):
         self.task = task
@@ -256,7 +256,7 @@ class GridWorld:
         if self.render_mode == RenderMode.HUMAN:
             if self.window is None:
                 self.window = pygame.display.set_mode((width, height))
-                pygame.display.set_caption("Taxi Search World")
+                pygame.display.set_caption(f"Taxi Search World - {self.task}")
                 self.clock = pygame.time.Clock()
         else:
             if self.canvas is None:
@@ -305,10 +305,12 @@ class GridWorld:
         # Draw starting and arrival position
         sx, sy = self.starting_position
         s_rect = (sx * cs, sy * cs, cs, cs)
-        gx, gy = self.goal_position
-        g_rect = (gx * cs, gy * cs, cs, cs)
         pygame.draw.rect(surface, GREEN, s_rect)
-        pygame.draw.rect(surface, RED, g_rect)            
+
+        if self.task == self.task.PLANNING:
+            gx, gy = self.goal_position
+            g_rect = (gx * cs, gy * cs, cs, cs)
+            pygame.draw.rect(surface, RED, g_rect)                       
 
         for position in positions:
             # Draw actual position of the dot
@@ -355,10 +357,38 @@ class GridWorld:
             self.clock = None
 
 if __name__ == '__main__':
+
+    time_steps_to_visualize = 100
+
+    # PLANNING ENVIRONMENT
+    env = GridWorld(task=Task.PLANNING)
+    c = 0
+    while c < time_steps_to_visualize:
+        env.render()
+        c += 1
+    env.close()
+
+    # LOCALIZATION ENVIRONMENT
+    env = GridWorld(task=Task.LOCALIZATION)
+
+    possible_positions=[(2, 2), (3, 3), (4, 4)] # random possible location
+
+    c = 0
+    while c < time_steps_to_visualize:
+        env.render(possible_positions=possible_positions) 
+        c += 1
+    env.close()
+
+    # MAPPING ENVIRONMENT
     env = GridWorld(task=Task.MAPPING)
-    print(env.task)
-    known_map = [[-1 for _ in range (15)] for _ in range (6)]
+
+    known_map = [[-1 for _ in range (15)] for _ in range (6)] # random known map
     known_map[0][0] = 1
     known_map[1][0] = 1
     known_map[1][1] = 0
-    env.render(possible_positions=[(2, 2), (3, 3), (4, 4)], known_map=known_map)
+
+    c=0
+    while c < time_steps_to_visualize:
+        env.render(known_map=known_map)
+        c += 1
+    env.close()
