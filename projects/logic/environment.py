@@ -1,9 +1,9 @@
-from enum import Enum
+from enum import Enum, IntEnum
 import numpy as np
 import pygame
 
 Task = Enum('Task', [('PLANNING', 0), ('LOCALIZATION', 1), ('MAPPING', 2)])
-Action = Enum('Action', [('SX', 0), ('UP', 1), ('DX', 2), ('DW', 3)])
+Action = IntEnum('Action', [('UP', 0), ('DOWN', 1), ('LEFT', 2), ('RIGHT', 3)])
 RenderMode = Enum('RenderMode', [('HUMAN', "human"), ('RGB_ARRAY', "rgb_array")])
 
 CELL_SIZE = 35
@@ -26,10 +26,10 @@ class GridWorld:
     Look at the signature of env.perceive() and env.act() to understand better the interface.
 
     Actions:
-        0 = SX
-        1 = UP
-        2 = DX
-        3 = DW
+        0 = UP
+        1 = DOWN
+        2 = LEFT
+        3 = RIGHT
     """
 
     metadata = {"render_modes": ["human", "rgb_array"], "render_fps": 50}
@@ -138,7 +138,7 @@ class GridWorld:
         self.map = [[0 if self.layout[y][x] == '.' else 1 for x in range (self.grid_width)] for y in range (self.grid_height)]
         return
 
-    def _legal(self, position : tuple[int, int] | None = None, action : Action = Action.SX):
+    def _legal(self, position : tuple[int, int] | None = None, action : Action = Action.LEFT):
         """
         Internal helper to find out if an action is legal or not wrt position provided.
         If position is None, return if the action is legal wrt the actual internal position.
@@ -146,10 +146,10 @@ class GridWorld:
         position = self.position if position is None else position
         x, y = position
         movements = {
-                        Action.SX : (x - 1, y),
+                        Action.LEFT : (x - 1, y),
                         Action.UP : (x, y -1),
-                        Action.DX : (x + 1, y),
-                        Action.DW : (x, y +1)
+                        Action.RIGHT : (x + 1, y),
+                        Action.DOWN : (x, y +1)
                     }
         n_pos = movements[action]
         nx, ny = n_pos
@@ -160,10 +160,10 @@ class GridWorld:
         Returns the von neuman neighborhood (radius 1) of the position required.
         If position is None, returns the von neuman neighborhood of the actual internal position.
         The neighborhood is returned in the format:
-        0. SX
-        1. UP
-        2. DX
-        3. DW
+        0. UP
+        1. DOWN
+        2. LEFT
+        3. RIGHT
 
         The possible values are:
         -1 : Illegal cell
@@ -172,12 +172,12 @@ class GridWorld:
         """
         neighborhood = []
         position = self.position if position is None else position
-        y, x = position
-        movements = {
-                        Action.SX : (x - 1, y),
+        x, y = position
+        movements = {   
                         Action.UP : (x, y -1),
-                        Action.DX : (x + 1, y),
-                        Action.DW : (x, y +1)
+                        Action.DOWN : (x, y +1),
+                        Action.LEFT : (x - 1, y),
+                        Action.RIGHT : (x + 1, y),
                     }
         for movement in movements:
             nx, ny = movements[movement]
@@ -193,13 +193,17 @@ class GridWorld:
 
         return neighborhood
 
-    def act(self, action : Action = Action.SX):
+    def act(self, action : Action = Action.LEFT):
+        """
+        Perform given action in the environment.
+        Return False if the action is illegal.
+        """
         x, y = self.position
         movements = {
-                        Action.SX : (x - 1, y),
+                        Action.LEFT : (x - 1, y),
                         Action.UP : (x, y -1),
-                        Action.DX : (x + 1, y),
-                        Action.DW : (x, y +1)
+                        Action.RIGHT : (x + 1, y),
+                        Action.DOWN : (x, y +1)
                     }
         if self._legal(action=action):
             self.position = movements[action]
@@ -230,14 +234,16 @@ class GridWorld:
         """
         return self.position == self.goal_position
 
-    def reset(self, task : None | Task = None):
-        task = self.task if task is None else task
-        if task == Task.PLANNING:
+    def reset(self, task: None | Task = None):
+        self.task = self.task if task is None else task
+
+        if self.task == Task.PLANNING:
             self._init_planning()
-        elif task == Task.LOCALIZATION:
+        elif self.task == Task.LOCALIZATION:
             self._init_localization()
-        elif task == Task.MAPPING:
+        elif self.task == Task.MAPPING:
             self._init_mapping()
+
         self.position = self.starting_position
         return self.get_observation()
 
@@ -262,7 +268,7 @@ class GridWorld:
             if self.canvas is None:
                 self.canvas = pygame.Surface((width, height))
 
-    def _render_frame(self, possible_positions : list[tuple[int, int]] | None = None, known_map : list[list[tuple[int, int]]] | None = None):
+    def _render_frame(self, possible_positions : list[tuple[int, int]] | None = None, known_map : list[list[int]] | None = None):
         """
         Minimal rendering function.
         Based on the task that we are solving.
@@ -271,7 +277,7 @@ class GridWorld:
 
         If the task if LOCALIZATION, the list of possible positions are required.
 
-        If the task is MAPPING, the proposed grid (list[list[tuple[int, int]]]) is required,
+        If the task is MAPPING, the proposed grid (list[list[int]]]) is required,
         following the format : -1 for unknown tiles, 0 for free tiles, 1 for walls.
         """
         surface = self.window if self.render_mode == RenderMode.HUMAN else self.canvas
@@ -307,7 +313,7 @@ class GridWorld:
         s_rect = (sx * cs, sy * cs, cs, cs)
         pygame.draw.rect(surface, GREEN, s_rect)
 
-        if self.task == self.task.PLANNING:
+        if self.task == Task.PLANNING:
             gx, gy = self.goal_position
             g_rect = (gx * cs, gy * cs, cs, cs)
             pygame.draw.rect(surface, RED, g_rect)                       
@@ -329,7 +335,7 @@ class GridWorld:
             (1, 0, 2),
         ).astype(np.uint8)
 
-    def render(self, possible_positions : list[tuple[int, int]] | None = None, known_map : list[list[tuple[int, int]]] | None = None):
+    def render(self, possible_positions : list[tuple[int, int]] | None = None, known_map : list[list[int]] | None = None):
         """
         Minimal rendering function.
         Based on the task that we are solving.
@@ -338,7 +344,7 @@ class GridWorld:
 
         If the task if LOCALIZATION, the list of possible positions are required.
 
-        If the task is MAPPING, the proposed grid (list[list[tuple[int, int]]]) is required,
+        If the task is MAPPING, the proposed grid (list[list[int]]) is required,
         following the format : -1 for unknown tiles, 0 for free tiles, 1 for walls.
         """
         if self.render_mode == RenderMode.HUMAN:
@@ -356,15 +362,46 @@ class GridWorld:
             self.canvas = None
             self.clock = None
 
+    def get_initial_information(self):
+        """
+        Returns the initial information available to the agent
+        for the current task.
+
+        Information is task-dependent:
+            PLANNING: complete map, initial position, goal position.
+            LOCALIZATION: complete map.
+            MAPPING: initial position and grid dimensions.
+        """
+        if self.task == Task.PLANNING:
+            return {
+                    'starting_position' : self.starting_position,
+                    'goal_position' : self.goal_position,
+                    'walls' : self.walls,
+                    'tiles' : self.tiles,
+                    'map' :  [row.copy() for row in self.map]
+                    }
+        if self.task == Task.LOCALIZATION:
+            return {
+                    'map' :  [row.copy() for row in self.map]
+                    }
+        if self.task == Task.MAPPING:
+            return {
+                    'starting_position' : self.starting_position,
+                    'grid_width' : self.grid_width,
+                    'grid_height' : self.grid_height
+                    }
+
 if __name__ == '__main__':
 
     time_steps_to_visualize = 100
 
+    import random 
     # PLANNING ENVIRONMENT
     env = GridWorld(task=Task.PLANNING)
     c = 0
     while c < time_steps_to_visualize:
         env.render()
+        env.act(random.randint(0, 3))
         c += 1
     env.close()
 
@@ -372,7 +409,7 @@ if __name__ == '__main__':
     env = GridWorld(task=Task.LOCALIZATION)
 
     possible_positions=[(2, 2), (3, 3), (4, 4)] # random possible location
-
+    
     c = 0
     while c < time_steps_to_visualize:
         env.render(possible_positions=possible_positions) 

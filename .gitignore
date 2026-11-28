@@ -48,3 +48,5 @@ Thumbs.db
 
 projects/taxi/submission.py
 projects/taxi/evaluate.py
+
+projects/logic/submission.py
