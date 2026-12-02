@@ -50,3 +50,5 @@ projects/taxi/submission.py
 projects/taxi/evaluate.py
 
 projects/logic/submission.py
+
+projects/connect4/submission.py
