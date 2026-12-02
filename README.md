@@ -8,7 +8,8 @@ The repository is updated on a weekly basis. Lecture notebooks and solutions for
 
 ```text
 root/
-├── notebooks/lectures/   # Lecture notebooks and exercises
+├── notebooks/lectures/  # Lecture notebooks and exercises
+├── projects/            # Projects 
 ├── resources/           # VS Code setup guide and screenshots
 ├── scripts/             # Vacuum World, agents, runner and game assets
 ├── tests/               # Focused maintenance regression tests
