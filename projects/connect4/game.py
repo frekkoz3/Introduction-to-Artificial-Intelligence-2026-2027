@@ -373,22 +373,4 @@ def get_human_action(game : Connect4):
 
 if __name__ == '__main__':
 
-    game = Connect4(render_mode=RenderMode.HUMAN)
-
-    player_map = { 0 : "human", 1 : "human"}
-    p = 0
-    while not game.some_one_won and not game.is_draw():
-        
-        action = np.random.choice(game.get_legal_actions()) if player_map[p] == "random" else get_human_action(game)
-
-        p = p + 1
-        p = p % 2
-
-        game.act(action)
-        game.render()
-
-    game.render()
-    import time
-    time.sleep(4)
-    
-    game.close()
+    pass
