@@ -12,6 +12,9 @@ dist/
 venv/
 env/
 
+# Instructor only
+results/
+
 # Jupyter
 .ipynb_checkpoints/
 .jupyter/
